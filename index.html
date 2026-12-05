@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13263d">
+<meta name="description" content="نظام إدارة السكن الطلابي — الصندوق القومي لرعاية الطلاب">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./assets/icon-192.png">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="stylesheet" href="./css/app.css">
+<title>نظام إدارة السكن الطلابي</title>
+</head>
+<body>
+<div id="boot" class="boot"><img src="./assets/fund-logo.jpg" alt="شعار الصندوق القومي لرعاية الطلاب"><b>نظام إدارة السكن الطلابي</b><span>جاري تجهيز مساحة العمل...</span></div>
+
+<div id="app" class="app hidden">
+ <aside class="sidebar" id="sidebar">
+  <div class="brand"><img class="brand-logo-img" src="./assets/fund-logo.jpg" alt="شعار الصندوق القومي لرعاية الطلاب"><div><b id="brand-name">إدارة السكن</b><small>الصندوق القومي لرعاية الطلاب</small></div></div>
+  <div class="facility-chip"><span class="live-dot"></span><span id="facility-name">السكن الطلابي</span></div>
+  <nav id="nav">
+   <button data-page="dashboard" class="nav active"><i>▦</i> لوحة التحكم</button>
+   <div class="nav-caption">الإدارة السكنية</div>
+   <button data-page="students" class="nav"><i>♙</i> الطلاب</button>
+   <button data-page="buildings" class="nav"><i>▤</i> المباني والغرف والأسرة</button>
+   <button data-page="housing" class="nav"><i>⌂</i> التسكين والنقل والإخلاء</button>
+   <div class="nav-caption">الخدمات والمالية</div>
+   <button data-page="finance" class="nav"><i>▣</i> الحسابات والمدفوعات</button>
+   <button data-page="employees" class="nav"><i>♧</i> الموظفون والعاملون</button>
+   <button data-page="maintenance" class="nav"><i>⚒</i> الصيانة</button>
+   <button data-page="product-requests" class="nav"><i>▤</i> طلبات المنتجات</button>
+   <button data-page="violations" class="nav"><i>⚑</i> المخالفات</button>
+   <button data-page="visitors" class="nav"><i>☺</i> الزيارات</button>
+   <div class="nav-caption">الإدارة والتقارير</div>
+   <button data-page="users" class="nav"><i>♚</i> المستخدمون والصلاحيات</button>
+   <button data-page="reports" class="nav"><i>▥</i> التقارير والإحصائيات</button>
+   <button data-page="settings" class="nav"><i>⚙</i> الإعدادات والنسخ</button>
+  </nav>
+  <div class="side-bottom" id="cloud-badge" title="حالة المزامنة السحابية"><span class="live-dot" id="cloud-dot"></span><span id="net-label">حفظ محلي على الجهاز</span></div>
+ </aside>
+ <div class="scrim" id="scrim"></div>
+ <main class="main">
+  <header class="topbar">
+   <button id="menu-toggle" class="mobile-menu" aria-label="القائمة">☰</button>
+   <div class="title-box"><div class="eyebrow">STUDENT HOUSING MANAGEMENT</div><h1 id="page-title">لوحة التحكم</h1></div>
+   <div class="top-right"><span id="clock-label"></span><button id="profile-btn" class="profile">● <span id="user-label">المدير</span></button></div>
+  </header>
+  <section id="view" class="view"></section>
+ </main>
+</div>
+
+<dialog id="modal" class="modal">
+ <form id="modal-form" autocomplete="off">
+  <div class="modal-head"><div><small id="modal-kicker">إدارة السكن</small><h2 id="modal-title"></h2></div><button type="button" class="xbtn" id="modal-x" aria-label="إغلاق">×</button></div>
+  <div class="modal-scroll"><div id="modal-body"></div></div>
+  <div id="modal-foot" class="modal-foot"></div>
+ </form>
+</dialog>
+
+<dialog id="confirm" class="modal small">
+ <div class="confirm-box"><h2 id="confirm-title">تأكيد</h2><p id="confirm-msg"></p><div class="modal-foot"><button type="button" class="btn btn-danger-solid" id="confirm-ok">تأكيد</button><button type="button" class="btn btn-secondary" id="confirm-cancel">إلغاء</button></div></div>
+</dialog>
+
+<dialog id="preview" class="preview">
+ <div class="preview-bar"><b id="preview-title">معاينة الطباعة</b><span class="preview-actions"><button type="button" class="btn btn-primary" id="preview-print">🖨 طباعة / حفظ PDF</button><button type="button" class="btn btn-secondary" id="preview-close">إغلاق</button></span></div>
+ <iframe id="preview-frame" title="معاينة الطباعة"></iframe>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="./js/logo.js"></script>
+<script src="./js/util.js"></script>
+<script src="./js/db.js"></script>
+<script src="./js/cloud-config.js"></script>
+<script src="./js/sync.js"></script>
+<script src="./js/security.js"></script>
+<script src="./js/printing.js"></script>
+<script src="./js/pages-core.js"></script>
+<script src="./js/pages-finance.js"></script>
+<script src="./js/pages-staff.js"></script>
+<script src="./js/pages-admin.js"></script>
+<script src="./js/main.js"></script>
+</body>
+</html>
