@@ -11,15 +11,17 @@ const lsDel=k=>{try{localStorage.removeItem(k);}catch{}};
 
 async function loadSettings(){
  const f=await DB.get('settings','facility');if(f?.name)S.facility=f.name;
+ const brand=await DB.get('settings','branding');S.branding={logo:brand?.logo||''};setBrandLogo(S.branding.logo||DEFAULT_LOGO_DATA);
  const p=await DB.get('settings','printing');
  S.settings={currency:'جنيه',paper_width:'80mm',receipt_footer:'',...(p||{})};delete S.settings.id;
 }
 function applyUserUI(){
  $('#facility-name').textContent=S.facility;$('#user-label').textContent=S.user.name;
+ $('#brand-name').textContent=S.facility;$('.brand-logo-img,.login-logo,.boot img').forEach(img=>{img.src=LOGO_DATA;img.alt='شعار '+S.facility;});const bn=$('.brand small');if(bn)bn.textContent=S.facility;const bootName=$('#boot b');if(bootName)bootName.textContent=S.facility;
  $$('.nav').forEach(b=>b.classList.toggle('hidden',!can(S.user,b.dataset.page)));
  $$('.nav-caption').forEach(c=>{let n=c.nextElementSibling,any=false;while(n&&!n.classList.contains('nav-caption')){if(n.classList.contains('nav')&&!n.classList.contains('hidden'))any=true;n=n.nextElementSibling;}c.classList.toggle('hidden',!any);});
 }
-const authShell=inner=>{document.body.insertAdjacentHTML('beforeend',`<div class="login-wrap" id="auth-screen"><form class="login-card" id="auth-form" autocomplete="on"><img class="login-logo" src="./assets/fund-logo.jpg" alt="شعار الصندوق القومي لرعاية الطلاب">${inner}${Cloud.enabled()?'':'<button type="button" class="login-link" id="link-cloud">☁ ربط هذا الجهاز بحساب السحابة (لديّ نظام معدّ مسبقاً)</button>'}<div class="login-foot">الدعم الفني والبرمجة: <span dir="ltr">${SUPPORT_PHONES.join(' — ')}</span></div></form></div>`);const lc=$('#link-cloud');if(lc)lc.onclick=()=>cloudLinkModal({reloadAfter:true});};
+const authShell=inner=>{document.body.insertAdjacentHTML('beforeend',`<div class="login-wrap" id="auth-screen"><form class="login-card" id="auth-form" autocomplete="on"><img class="login-logo" src="${LOGO_DATA}" alt="شعار ${esc(S.facility)}">${inner}${Cloud.enabled()?'':'<button type="button" class="login-link" id="link-cloud">☁ ربط هذا الجهاز بحساب السحابة (لديّ نظام معدّ مسبقاً)</button>'}<div class="login-foot">إدارة السكن — ${esc(S.facility)}<br>الدعم الفني والبرمجة: <span dir="ltr">${SUPPORT_PHONES.join(' — ')}</span></div></form></div>`);const lc=$('#link-cloud');if(lc)lc.onclick=()=>cloudLinkModal({reloadAfter:true});};
 
 async function boot(){
  $('#clock-label').textContent=new Date().toLocaleDateString('ar',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
