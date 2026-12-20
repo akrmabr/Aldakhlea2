@@ -3,9 +3,11 @@
 package com.akrmabr.housing
 
 import android.os.Bundle
-import android.content.Context
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,15 +24,21 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
 private data class Module(val key: String, val title: String, val description: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 private val modules = listOf(
     Module("students","إدارة الطلاب","ملفات الطلاب والبيانات الجامعية",Icons.Default.School),
     Module("buildings","المباني والغرف والأسرة","تعريف المباني والغرف والطاقة الاستيعابية",Icons.Default.Apartment),
+    Module("rooms","الغرف","تفاصيل الغرف داخل المباني",Icons.Default.HomeWork),
+    Module("beds","الأسرة","الأسرة والطاقة الاستيعابية",Icons.Default.Bed),
     Module("allocations","التسكين والنقل والإخلاء","إدارة أماكن الإقامة وحركة الطلاب",Icons.Default.Bed),
     Module("invoices","الفواتير والحسابات","الرسوم والمستحقات المالية",Icons.Default.Receipt),
     Module("payments","المدفوعات والإيصالات","تسجيل الدفعات ومتابعة التحصيل",Icons.Default.Payments),
+    Module("expenses","المصروفات","المصروفات التشغيلية",Icons.Default.AccountBalanceWallet),
     Module("employees","الموظفون والعاملون","العاملون ومجموعات وجداول الدوام",Icons.Default.Groups),
+    Module("workgroups","مجموعات العمل","تنظيم فرق العمل",Icons.Default.Group),
     Module("maintenance","الصيانة","بلاغات ومتابعة أعمال الصيانة",Icons.Default.Build),
     Module("product_requests","طلبات المنتجات","طلبات واحتياجات السكن",Icons.Default.Inventory2),
     Module("violations","المخالفات","تسجيل ومتابعة المخالفات",Icons.Default.Gavel),
@@ -39,6 +47,7 @@ private val modules = listOf(
     Module("reports","التقارير والإحصائيات","ملخصات وتقارير تشغيلية",Icons.Default.Analytics),
     Module("settings","الإعدادات والنسخ الاحتياطي","هوية المؤسسة والنسخ الاحتياطي والمزامنة",Icons.Default.Settings)
 )
+private val dataStores = listOf("students","buildings","rooms","beds","allocations","invoices","payments","expenses","maintenance","violations","visitors","users","employees","workgroups","product_requests","audit","settings")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,14 +57,65 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HousingApp(dao: HousingDao) {
     var selected by remember { mutableStateOf<Module?>(null) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("housing_brand", 0) }
     var facility by remember { mutableStateOf(prefs.getString("facility", "اسم المؤسسة") ?: "اسم المؤسسة") }
     var facilityInput by remember { mutableStateOf("") }
+    var backupBusy by remember { mutableStateOf(false) }
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            backupBusy = true
+            try {
+                val all = dao.allRecords()
+                val root = JSONObject().put("app", "student-housing-manager").put("version", 6)
+                    .put("app_version", "1.0.0-native").put("exported_at", System.currentTimeMillis().toString())
+                dataStores.forEach { store ->
+                    val array = JSONArray()
+                    all.filter { it.store == store }.forEach { record ->
+                        try { array.put(JSONObject(record.payload)) } catch (_: Exception) { }
+                    }
+                    root.put(store, array)
+                }
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(root.toString(2)) }
+                    ?: throw IllegalStateException("تعذر فتح ملف النسخة الاحتياطية")
+                Toast.makeText(context, "تم تصدير النسخة الاحتياطية", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(context, "فشل التصدير: ${e.message}", Toast.LENGTH_LONG).show()
+            } finally { backupBusy = false }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            backupBusy = true
+            try {
+                val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?: throw IllegalStateException("تعذر قراءة الملف")
+                val root = JSONObject(raw)
+                if (root.optString("app") != "student-housing-manager") throw IllegalArgumentException("ملف غير متوافق مع نظام إدارة السكن")
+                val incoming = mutableListOf<HousingRecord>()
+                dataStores.forEach { store ->
+                    val array = root.optJSONArray(store) ?: JSONArray()
+                    for (i in 0 until array.length()) {
+                        val row = array.optJSONObject(i) ?: continue
+                        val id = row.optString("id")
+                        if (id.isNotBlank() && id != "null") incoming.add(HousingRecord(store, id, row.toString()))
+                    }
+                }
+                if (incoming.isEmpty()) throw IllegalArgumentException("لم يتم العثور على سجلات قابلة للاستيراد")
+                // Merge only: existing rows not present in the file are never deleted.
+                dao.putAll(incoming)
+                Toast.makeText(context, "اكتمل الاستيراد والدمج: ${incoming.size} سجل", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(context, "تعذر الاستيراد: ${e.message}", Toast.LENGTH_LONG).show()
+            } finally { backupBusy = false }
+        }
+    }
+
     Scaffold(topBar = {
         CenterAlignedTopAppBar(title = { Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("إدارة السكن", fontWeight = FontWeight.Bold)
@@ -75,6 +135,20 @@ private fun HousingApp(dao: HousingDao) {
                         }
                     }
                 }
+                item {
+                    Card(modifier=Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("النسخ الاحتياطي ونقل البيانات", fontWeight=FontWeight.Bold, style=MaterialTheme.typography.titleMedium)
+                            Text("استيراد نسخة JSON من إصدار الويب. تتم إضافة السجلات وتحديث المتطابق منها دون مسح السجلات الأخرى.", style=MaterialTheme.typography.bodySmall)
+                            Spacer(Modifier.height(10.dp))
+                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                Button(onClick={exportLauncher.launch("housing-backup-${System.currentTimeMillis()}.json")}, enabled=!backupBusy, modifier=Modifier.weight(1f)) { Icon(Icons.Default.FileDownload, null); Spacer(Modifier.width(6.dp)); Text("تصدير") }
+                                OutlinedButton(onClick={importLauncher.launch(arrayOf("application/json","text/json","text/plain"))}, enabled=!backupBusy, modifier=Modifier.weight(1f)) { Icon(Icons.Default.FileUpload, null); Spacer(Modifier.width(6.dp)); Text("استيراد") }
+                            }
+                            if (backupBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
+                    }
+                }
                 item { Text("وحدات النظام", style=MaterialTheme.typography.titleLarge, fontWeight=FontWeight.Bold) }
                 items(modules) { module ->
                     Card(onClick={selected=module}, modifier=Modifier.fillMaxWidth()) {
@@ -89,7 +163,7 @@ private fun HousingApp(dao: HousingDao) {
                         }
                     }
                 }
-                item { Text("نسخة تأسيسية: وحدات الواجهة وقاعدة Room المحلية قيد استكمال وظائفها.", style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.secondary) }
+                item { Text("يجري نقل بقية وظائف النظام الأصلي تدريجياً.", style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.secondary) }
             }
         } else {
             val module = selected!!
@@ -100,8 +174,8 @@ private fun HousingApp(dao: HousingDao) {
                 Text(module.description, color=MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 Text("السجلات المحفوظة: ${records.size}", fontWeight=FontWeight.SemiBold)
-                if(records.isEmpty()) Text("لا توجد سجلات معروضة بعد. لم يتم استيراد بيانات النسخة السابقة تلقائياً.", modifier=Modifier.padding(top=18.dp))
-                else LazyColumn { items(records) { Text(it.payload, Modifier.padding(8.dp)) } }
+                if(records.isEmpty()) Text("لا توجد سجلات في هذا القسم حالياً.", modifier=Modifier.padding(top=18.dp))
+                else LazyColumn { items(records) { record -> Text(record.payload, Modifier.padding(8.dp)) } }
             }
         }
     }
