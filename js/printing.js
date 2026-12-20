@@ -2,7 +2,7 @@
 /* الطباعة وحفظ PDF: تعمل عبر معاينة داخل التطبيق ثم طباعة المتصفح (دون نوافذ منبثقة ودون إنترنت) */
 const PRINT_FONT='"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif';
 const supportLine=()=>`الدعم الفني والبرمجة: <span dir="ltr">${SUPPORT_PHONES.join(' — ')}</span>`;
-const brandHead=()=>`<div class="hd"><img src="${LOGO_DATA}" alt="شعار ${esc(S.facility)}"><div class="t"><h2>${esc(S.facility)}</h2><small>${esc(S.facility)}</small></div></div>`;
+const brandHead=()=>`<div class="hd"><img src="${LOGO_DATA}" alt="شعار ${esc(S.facility)}"><div class="t"><h2>${esc(S.facility)}</h2><small>إدارة السكن</small></div></div>`;
 const ptable=(head,rows)=>`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${head.length}" style="text-align:center;color:#889">لا توجد بيانات</td></tr>`}</tbody></table>`;
 
 function a4Doc(title,body,{signatures=false,landscape=false,subtitle=''}={}){
