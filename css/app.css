@@ -170,7 +170,7 @@ dialog{z-index:200}
 .cloud-state{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
 .login-link{display:block;margin:12px auto 0;background:none;border:0;color:#1d6f9c;font-weight:700;font-size:13px;text-decoration:underline}
 @media(max-width:1000px){.sidebar{flex-basis:232px;width:232px}.stats{grid-template-columns:repeat(2,1fr)}.grid-2{grid-template-columns:1fr}.view{padding:18px 16px 40px}.quick-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:720px){
+@media(max-width:1000px){
  .sidebar{position:fixed;z-index:60;top:0;bottom:0;right:0;transform:translateX(105%);transition:transform .22s;width:270px;box-shadow:none}
  .sidebar.open{transform:none;box-shadow:-10px 0 40px #0006}
  .scrim.show{display:block;position:fixed;inset:0;background:#0b1b2c88;z-index:55}
