@@ -1,5 +1,5 @@
 /* Service Worker: تخزين ملفات التطبيق للعمل دون إنترنت. غيّر رقم الإصدار عند أي تحديث. */
-const CACHE='housing-app-v2.0.2';
+const CACHE='housing-app-v2.0.3';
 const CORE=['./','./index.html','./manifest.webmanifest','./css/app.css','./js/logo.js','./js/util.js','./js/db.js','./js/cloud-config.js','./js/sync.js','./js/security.js','./js/printing.js','./js/pages-core.js','./js/pages-finance.js','./js/pages-staff.js','./js/pages-admin.js','./js/main.js','./assets/fund-logo.jpg','./assets/icon-192.png','./assets/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
