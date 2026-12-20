@@ -27,11 +27,17 @@ interface HousingDao {
     @Query("SELECT * FROM records WHERE store = :store AND deleted = 0 ORDER BY updatedAt DESC")
     fun observe(store: String): Flow<List<HousingRecord>>
 
+    @Query("SELECT * FROM records WHERE deleted = 0 ORDER BY store, updatedAt DESC")
+    suspend fun allRecords(): List<HousingRecord>
+
     @Query("SELECT COUNT(*) FROM records WHERE store = :store AND deleted = 0")
     fun count(store: String): Flow<Int>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(record: HousingRecord)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putAll(records: List<HousingRecord>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun enqueue(change: PendingChange)
