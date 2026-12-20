@@ -17,7 +17,7 @@ async function loadSettings(){
 }
 function applyUserUI(){
  $('#facility-name').textContent=S.facility;$('#user-label').textContent=S.user.name;
- $('#brand-name').textContent=S.facility;$('.brand-logo-img,.login-logo,.boot img').forEach(img=>{img.src=LOGO_DATA;img.alt='شعار '+S.facility;});const bn=$('.brand small');if(bn)bn.textContent=S.facility;const bootName=$('#boot b');if(bootName)bootName.textContent=S.facility;
+ $('#brand-name').textContent=S.facility;$$('.brand-logo-img,.login-logo,.boot img').forEach(img=>{img.src=LOGO_DATA;img.alt='شعار '+S.facility;});const bn=$('.brand small');if(bn)bn.textContent=S.facility;const bootName=$('#boot b');if(bootName)bootName.textContent=S.facility;
  $$('.nav').forEach(b=>b.classList.toggle('hidden',!can(S.user,b.dataset.page)));
  $$('.nav-caption').forEach(c=>{let n=c.nextElementSibling,any=false;while(n&&!n.classList.contains('nav-caption')){if(n.classList.contains('nav')&&!n.classList.contains('hidden'))any=true;n=n.nextElementSibling;}c.classList.toggle('hidden',!any);});
 }
