@@ -66,6 +66,10 @@ private fun HousingApp(dao: HousingDao) {
     var facility by remember { mutableStateOf(prefs.getString("facility", "اسم المؤسسة") ?: "اسم المؤسسة") }
     var facilityInput by remember { mutableStateOf("") }
     var backupBusy by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var recordId by remember { mutableStateOf("") }
+    var recordJson by remember { mutableStateOf("{}") }
+    var editError by remember { mutableStateOf("") }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
@@ -114,6 +118,23 @@ private fun HousingApp(dao: HousingDao) {
                 Toast.makeText(context, "تعذر الاستيراد: ${e.message}", Toast.LENGTH_LONG).show()
             } finally { backupBusy = false }
         }
+    }
+
+    if (editing && selected != null) {
+        AlertDialog(onDismissRequest={editing=false}, title={Text("إضافة سجل")}, text={
+            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value=recordId,onValueChange={recordId=it},label={Text("معرّف السجل")},singleLine=true)
+                OutlinedTextField(value=recordJson,onValueChange={recordJson=it},label={Text("بيانات السجل بصيغة JSON")},minLines=5)
+                if(editError.isNotBlank()) Text(editError,color=MaterialTheme.colorScheme.error)
+            }
+        }, confirmButton={TextButton(onClick={
+            try {
+                val obj=JSONObject(recordJson)
+                if(recordId.isBlank()) throw IllegalArgumentException("أدخل معرّفاً للسجل")
+                obj.put("id",recordId.trim())
+                scope.launch { dao.put(HousingRecord(selected!!.key,recordId.trim(),obj.toString())); editing=false; recordId=""; recordJson="{}" }
+            } catch(e:Exception) { editError=e.message ?: "صيغة JSON غير صحيحة" }
+        }) { Text("حفظ") }}, dismissButton={TextButton(onClick={editing=false}) { Text("إلغاء") }})
     }
 
     Scaffold(topBar = {
