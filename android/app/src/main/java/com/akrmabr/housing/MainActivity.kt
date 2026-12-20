@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.akrmabr.housing
 
 import android.os.Bundle
@@ -51,10 +53,9 @@ class MainActivity : ComponentActivity() {
 private fun HousingApp(dao: HousingDao) {
     var selected by remember { mutableStateOf<Module?>(null) }
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("housing_brand", Context.MODE_PRIVATE) }
+    val prefs = remember { context.getSharedPreferences("housing_brand", 0) }
     var facility by remember { mutableStateOf(prefs.getString("facility", "اسم المؤسسة") ?: "اسم المؤسسة") }
     var facilityInput by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
     Scaffold(topBar = {
         CenterAlignedTopAppBar(title = { Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("إدارة السكن", fontWeight = FontWeight.Bold)
