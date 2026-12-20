@@ -14,6 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
 private data class Module(val key: String, val title: String, val description: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
@@ -37,14 +41,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val dao = HousingDatabase.get(this).dao()
-        setContent { MaterialTheme(colorScheme = lightColorScheme(primary = androidx.compose.ui.graphics.Color(0xFF126B58))) { HousingApp(dao) } }
+        setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { MaterialTheme(colorScheme = lightColorScheme(primary = androidx.compose.ui.graphics.Color(0xFF126B58))) { HousingApp(dao) } } }
     }
 }
 
 @Composable
 private fun HousingApp(dao: HousingDao) {
     var selected by remember { mutableStateOf<Module?>(null) }
-    var facility by remember { mutableStateOf("اسم المؤسسة") }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("housing_brand", MODE_PRIVATE) }
+    var facility by remember { mutableStateOf(prefs.getString("facility", "اسم المؤسسة") ?: "اسم المؤسسة") }
     var facilityInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     Scaffold(topBar = {
@@ -62,7 +68,7 @@ private fun HousingApp(dao: HousingDao) {
                             Text("نظام أصلي لإدارة السكن، يعمل بقاعدة بيانات محلية على الجهاز.")
                             Spacer(Modifier.height(12.dp))
                             OutlinedTextField(value=facilityInput, onValueChange={facilityInput=it}, label={Text("اسم المؤسسة")}, singleLine=true, modifier=Modifier.fillMaxWidth())
-                            Button(onClick={ { if(facilityInput.isNotBlank()) facility=facilityInput.trim() } }, modifier=Modifier.align(Alignment.End)) { Text("حفظ الاسم") }
+                            Button(onClick={ if(facilityInput.isNotBlank()) { facility=facilityInput.trim(); prefs.edit().putString("facility", facility).apply() } }, modifier=Modifier.align(Alignment.End)) { Text("حفظ الاسم") }
                         }
                     }
                 }
