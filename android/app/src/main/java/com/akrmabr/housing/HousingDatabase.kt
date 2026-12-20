@@ -39,6 +39,9 @@ interface HousingDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putAll(records: List<HousingRecord>)
 
+    @Query("UPDATE records SET deleted = 1, updatedAt = :now WHERE store = :store AND id = :id")
+    suspend fun markDeleted(store: String, id: String, now: Long = System.currentTimeMillis())
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun enqueue(change: PendingChange)
 
