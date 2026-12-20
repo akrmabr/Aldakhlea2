@@ -1,6 +1,7 @@
 package com.akrmabr.housing
 
 import android.os.Bundle
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -45,11 +46,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HousingApp(dao: HousingDao) {
     var selected by remember { mutableStateOf<Module?>(null) }
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("housing_brand", MODE_PRIVATE) }
+    val prefs = remember { context.getSharedPreferences("housing_brand", Context.MODE_PRIVATE) }
     var facility by remember { mutableStateOf(prefs.getString("facility", "اسم المؤسسة") ?: "اسم المؤسسة") }
     var facilityInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
