@@ -121,7 +121,7 @@ private fun HousingApp(dao: HousingDao) {
     }
 
     if (editing && selected != null) {
-        AlertDialog(onDismissRequest={editing=false}, title={Text("إضافة سجل")}, text={
+        AlertDialog(onDismissRequest={editing=false}, title={Text(if (recordId.isBlank()) "إضافة سجل" else "تعديل السجل")}, text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value=recordId,onValueChange={recordId=it},label={Text("معرّف السجل")},singleLine=true)
                 OutlinedTextField(value=recordJson,onValueChange={recordJson=it},label={Text("بيانات السجل بصيغة JSON")},minLines=5)
@@ -194,9 +194,23 @@ private fun HousingApp(dao: HousingDao) {
                 Text(module.title, style=MaterialTheme.typography.headlineSmall, fontWeight=FontWeight.Bold)
                 Text(module.description, color=MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
-                Text("السجلات المحفوظة: ${records.size}", fontWeight=FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) { Text("السجلات المحفوظة: ${records.size}", fontWeight=FontWeight.SemiBold, modifier=Modifier.weight(1f)); Button(onClick={ recordId=""; recordJson="{}"; editError=""; editing=true }) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("إضافة") } }
                 if(records.isEmpty()) Text("لا توجد سجلات في هذا القسم حالياً.", modifier=Modifier.padding(top=18.dp))
-                else LazyColumn { items(records) { record -> Text(record.payload, Modifier.padding(8.dp)) } }
+                else LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    items(records) { record ->
+                        val preview = try { val obj=JSONObject(record.payload); obj.keys().asSequence().filter { it != "id" }.take(3).joinToString(" • ") { key -> "$key: ${obj.optString(key)}" }.ifBlank { "سجل بدون تفاصيل" } } catch (_: Exception) { "سجل محفوظ" }
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text(record.id, fontWeight=FontWeight.Bold)
+                                Text(preview, style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.End) {
+                                    TextButton(onClick={ recordId=record.id; recordJson=record.payload; editError=""; editing=true }) { Icon(Icons.Default.Edit, null); Text("تعديل") }
+                                    TextButton(onClick={ scope.launch { dao.markDeleted(record.store,record.id) } }) { Icon(Icons.Default.Delete, null, tint=MaterialTheme.colorScheme.error); Text("حذف", color=MaterialTheme.colorScheme.error) }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
